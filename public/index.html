@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chesslify — Play Chess</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.0.0/chess.min.js"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#090d17;--panel:#121a2a;--line:#26344d;--text:#edf2ff;--muted:#9aa8c2;--accent:#8b7cff;--green:#76d6ad}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0,#1b2140 0,transparent 36%),var(--bg);color:var(--text);font:15px system-ui,Segoe UI,sans-serif;min-height:100vh}
@@ -39,7 +39,8 @@ h2,h3{margin:3px 0 13px}h2{font-size:18px}h3{font-size:15px}.side{display:grid;g
 <section class="panel"><h2>Game history</h2><div id="history" class="muted">Loading completed games…</div></section>
 <section class="panel"><h2>Moves</h2><div id="moves" class="moves">Your moves will appear here.</div></section>
 </aside></div></main>
-<script>
+<script type="module">
+import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 const chess=new Chess();
 const boardEl=document.getElementById("board");
 const statusEl=document.getElementById("status");
