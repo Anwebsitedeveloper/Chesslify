@@ -1,1 +1,17 @@
-{"name":"chesslify","version":"1.0.0","private":true,"main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=20"},"dependencies":{"chess.js":"^1.4.0","express":"^4.21.2","pg":"^8.13.1","ws":"^8.18.0"}}
+{
+  "name": "chesslify",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Chesslify online chess platform",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "chess.js": "^1.4.0",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0"
+  }
+}
