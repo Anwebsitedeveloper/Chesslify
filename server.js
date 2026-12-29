@@ -23,7 +23,9 @@ let databaseReady = false;
 async function initDatabase() {
   if (!pool) return;
   await pool.query("CREATE TABLE IF NOT EXISTS users (id BIGSERIAL PRIMARY KEY, username VARCHAR(18) NOT NULL UNIQUE, password_hash TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 1200, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
-  await pool.query("CREATE TABLE IF NOT EXISTS player_queue (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await pool.query("CREATE TABLE IF NOT EXISTS player_queue (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await pool.query("ALTER TABLE player_queue ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique ON users (LOWER(username))");
   await pool.query("CREATE TABLE IF NOT EXISTS online_games (id TEXT PRIMARY KEY, white_user_id BIGINT NOT NULL REFERENCES users(id), black_user_id BIGINT NOT NULL REFERENCES users(id), white_name VARCHAR(18) NOT NULL, black_name VARCHAR(18) NOT NULL, white_rating_before INTEGER NOT NULL, black_rating_before INTEGER NOT NULL, white_rating_after INTEGER, black_rating_after INTEGER, fen TEXT NOT NULL, pgn TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', result TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ended_at TIMESTAMPTZ)");
   await pool.query("CREATE INDEX IF NOT EXISTS online_games_created_idx ON online_games(created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS online_games_players_idx ON online_games(white_user_id, black_user_id, status)");
@@ -128,6 +130,7 @@ app.post("/api/matchmaking/queue", needDb, auth, async (req, res) => {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(734291)");
+    await client.query("DELETE FROM player_queue WHERE last_seen < NOW() - INTERVAL '90 seconds'");
     const active = await client.query("SELECT id FROM online_games WHERE status='active' AND (white_user_id=$1 OR black_user_id=$1) ORDER BY created_at DESC LIMIT 1", [req.user.id]);
     if (active.rowCount) {
       await client.query("COMMIT");
@@ -135,7 +138,7 @@ app.post("/api/matchmaking/queue", needDb, auth, async (req, res) => {
     }
     const opponent = await client.query("SELECT q.user_id,u.username,u.rating FROM player_queue q JOIN users u ON u.id=q.user_id WHERE q.user_id<>$1 ORDER BY q.created_at ASC LIMIT 1 FOR UPDATE OF q SKIP LOCKED", [req.user.id]);
     if (!opponent.rowCount) {
-      await client.query("INSERT INTO player_queue(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING", [req.user.id]);
+      await client.query("INSERT INTO player_queue(user_id) VALUES($1) ON CONFLICT(user_id) DO UPDATE SET last_seen=NOW()", [req.user.id]);
       await client.query("COMMIT");
       return res.json({ status: "waiting" });
     }
